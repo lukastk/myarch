@@ -1,5 +1,5 @@
 # TODO(cleanup): delete packages/hyprland and the "hyprland" entry in profiles/pocket4.toml [packages] patched, then reinstall the stock Arch hyprland — once Hyprland stops sending synthetic pointer motion while touch is the last input; see packages/hyprland/README.md.
-# Arch's extra/hyprland PKGBUILD (0.57.2-1) plus touch-synthetic-pointer.patch.
+# Arch's extra/hyprland PKGBUILD (0.57.2-2) plus touch-synthetic-pointer.patch.
 # Maintainer: Caleb Maclennan <caleb@alerque.com>
 # Contributor: ThatOneCalculator <kainoa@t1c.dev>
 # Contributor: Brenno Lemos <brenno@syndel.is>
@@ -7,7 +7,7 @@
 
 pkgname=(hyprland hyprpm)
 pkgver=0.57.2
-pkgrel=1.1
+pkgrel=2.1
 pkgdesc='a highly customizable dynamic tiling Wayland compositor'
 arch=(x86_64 aarch64)
 url="https://github.com/hyprwm/${pkgname^}"
