@@ -65,6 +65,10 @@ if [[ $config_only == false ]]; then
     brightnessctl hyprsunset playerctl pavucontrol pipewire-alsa
     network-manager-applet networkmanager blueman bluez bluez-utils bluetui
     kitty foot xdg-utils
+    # BitTorrent client. Its desktop file claims application/x-bittorrent and
+    # x-scheme-handler/magnet, so xdg-open (browser downloads, magnet links)
+    # reaches it without a mimeapps.list entry while it is the only handler.
+    qbittorrent
     noto-fonts noto-fonts-emoji noto-fonts-cjk
     ttf-nerd-fonts-symbols ttf-nerd-fonts-symbols-common otf-font-awesome gsfonts
     keyd python-jinja jq fzf shellcheck util-linux cpio cmake git meson ninja pkgconf glm
