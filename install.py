@@ -546,6 +546,72 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+TNTS = HOME / "tnts"
+QBITTORRENT_CONF = HOME / ".config/qBittorrent/qBittorrent.conf"
+
+
+def set_ini_values(text: str, section: str, values: dict[str, str]) -> str:
+    """Return `text` with `values` set inside `[section]`, every other line untouched.
+
+    qBittorrent's config is a Qt ini whose keys contain backslashes (`Session\\TempPath`)
+    and whose case matters, so configparser would mangle it; this edits lines instead.
+    A missing section is appended; a missing key is added at the end of its section.
+    """
+    lines = text.splitlines()
+    header = f"[{section}]"
+    start = next((i for i, line in enumerate(lines) if line.strip() == header), None)
+    if start is None:
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines.append(header)
+        lines.extend(f"{key}={value}" for key, value in values.items())
+        return "\n".join(lines) + "\n"
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+    pending = dict(values)
+    for i in range(start + 1, end):
+        key = lines[i].split("=", 1)[0]
+        if key in pending and "=" in lines[i]:
+            lines[i] = f"{key}={pending.pop(key)}"
+    insert_at = end
+    while insert_at > start + 1 and not lines[insert_at - 1].strip():
+        insert_at -= 1
+    lines[insert_at:insert_at] = [f"{key}={value}" for key, value in pending.items()]
+    return "\n".join(lines) + "\n"
+
+
+def configure_qbittorrent() -> None:
+    """Downloads go to ~/tnts/in_progress while running and move to ~/tnts/finished.
+
+    qBittorrent keeps its own settings in qBittorrent.conf and rewrites the whole file
+    when it quits, so this merges only the three keys and refuses to touch the file while
+    the app is running (the running copy would overwrite the change on exit).
+    """
+    in_progress = TNTS / "in_progress"
+    finished = TNTS / "finished"
+    in_progress.mkdir(parents=True, exist_ok=True)
+    finished.mkdir(parents=True, exist_ok=True)
+    if run(["pgrep", "-x", "qbittorrent"], check=False).returncode == 0:
+        print(
+            "!!! qBittorrent is running: not changing its download folders, because it would "
+            "overwrite them when it quits. Quit it and rerun install.sh --config-only.",
+            file=sys.stderr,
+        )
+        return
+    current = QBITTORRENT_CONF.read_text() if QBITTORRENT_CONF.is_file() else ""
+    updated = set_ini_values(
+        current,
+        "BitTorrent",
+        {
+            "Session\\DefaultSavePath": finished.as_posix(),
+            "Session\\TempPath": in_progress.as_posix(),
+            "Session\\TempPathEnabled": "true",
+        },
+    )
+    if updated != current:
+        QBITTORRENT_CONF.parent.mkdir(parents=True, exist_ok=True)
+        QBITTORRENT_CONF.write_text(updated)
+
+
 def main() -> int:
     args = parse_args()
     profile = load_profile(args.profile)
@@ -565,6 +631,7 @@ def main() -> int:
         if not args.config_only:
             prepare_external(profile)
         render_home(args.profile, profile, theme_name, theme)
+        configure_qbittorrent()
         if not args.config_only:
             configure_system()
             start_external(profile, environment)

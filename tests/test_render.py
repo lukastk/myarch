@@ -727,5 +727,42 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn('["systemctl", "--user", "enable", "--now", "voxtype.service"]', installer)
 
 
+class QBittorrentConfigTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.set_ini_values = runpy.run_path((ROOT / "install.py").as_posix(), run_name="__not_main__")["set_ini_values"]
+        self.values = {
+            "Session\\DefaultSavePath": "/h/tnts/finished",
+            "Session\\TempPath": "/h/tnts/in_progress",
+            "Session\\TempPathEnabled": "true",
+        }
+
+    def test_empty_file_gets_the_section(self) -> None:
+        out = self.set_ini_values("", "BitTorrent", self.values)
+        self.assertEqual(
+            "[BitTorrent]\nSession\\DefaultSavePath=/h/tnts/finished\n"
+            "Session\\TempPath=/h/tnts/in_progress\nSession\\TempPathEnabled=true\n",
+            out,
+        )
+
+    def test_existing_keys_are_replaced_and_other_settings_survive(self) -> None:
+        before = (
+            "[Application]\nFileLogger\\Enabled=true\n\n[BitTorrent]\n"
+            "Session\\Port=6881\nSession\\TempPath=/old\nSession\\TempPathEnabled=false\n\n[Preferences]\nGeneral\\Locale=en\n"
+        )
+        out = self.set_ini_values(before, "BitTorrent", self.values)
+        self.assertIn("Session\\Port=6881\n", out)
+        self.assertIn("FileLogger\\Enabled=true\n", out)
+        self.assertIn("[Preferences]\nGeneral\\Locale=en\n", out)
+        self.assertIn("Session\\TempPath=/h/tnts/in_progress\n", out)
+        self.assertNotIn("/old", out)
+        self.assertEqual(1, out.count("Session\\TempPathEnabled="))
+        self.assertIn("Session\\TempPathEnabled=true\n", out)
+        self.assertLess(out.index("Session\\DefaultSavePath"), out.index("[Preferences]"))
+
+    def test_second_application_changes_nothing(self) -> None:
+        once = self.set_ini_values("[BitTorrent]\nSession\\Port=6881\n", "BitTorrent", self.values)
+        self.assertEqual(once, self.set_ini_values(once, "BitTorrent", self.values))
+
+
 if __name__ == "__main__":
     unittest.main()

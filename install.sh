@@ -68,6 +68,7 @@ if [[ $config_only == false ]]; then
     # BitTorrent client. Its desktop file claims application/x-bittorrent and
     # x-scheme-handler/magnet, so xdg-open (browser downloads, magnet links)
     # reaches it without a mimeapps.list entry while it is the only handler.
+    # Downloads run in ~/tnts/in_progress and finish in ~/tnts/finished (install.py: configure_qbittorrent).
     qbittorrent
     noto-fonts noto-fonts-emoji noto-fonts-cjk
     ttf-nerd-fonts-symbols ttf-nerd-fonts-symbols-common otf-font-awesome gsfonts
